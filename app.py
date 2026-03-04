@@ -18,14 +18,28 @@ def todo_page():
 @app.route('/submittodoitem', methods=['POST'])
 def submit_todo():
     # In master_2, this will store to MongoDB
-    data = request.get_json() or request.form
+    data = request.json if request.is_json else request.form
     item_name = data.get('itemName')
     item_description = data.get('itemDescription')
     
-    # Placeholder for MongoDB logic
-    print(f"Received To-Do Item: {item_name} - {item_description}")
+    # MongoDB storage logic
+    try:
+        from pymongo import MongoClient
+        client = MongoClient('mongodb://localhost:27017/')
+        db = client['todo_db']
+        collection = db['items']
+        
+        todo_item = {
+            "itemName": item_name,
+            "itemDescription": item_description
+        }
+        collection.insert_one(todo_item)
+        message = "Item stored in MongoDB successfully"
+    except Exception as e:
+        print(f"MongoDB Error: {e}")
+        message = f"Item received but MongoDB failed: {e}"
     
-    return jsonify({"status": "success", "message": "Item received"}), 201
+    return jsonify({"status": "success", "message": message}), 201
 
 if __name__ == '__main__':
     app.run(debug=True)
